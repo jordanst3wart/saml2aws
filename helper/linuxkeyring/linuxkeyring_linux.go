@@ -3,7 +3,7 @@ package linuxkeyring
 import (
 	"encoding/json"
 
-	"github.com/99designs/keyring"
+	"github.com/byteness/keyring"
 	"github.com/sirupsen/logrus"
 	"github.com/versent/saml2aws/v2/helper/credentials"
 )
@@ -35,7 +35,6 @@ func NewKeyringHelper(config Configuration) (*KeyringHelper, error) {
 	}
 
 	kr, err := keyring.Open(c)
-
 	if err != nil {
 		return nil, err
 	}
