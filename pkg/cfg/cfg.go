@@ -10,9 +10,6 @@ import (
 	ini "gopkg.in/ini.v1"
 )
 
-// ErrIdpAccountNotFound returned if the idp account is not found in the configuration file
-var ErrIdpAccountNotFound = errors.New("IDP account not found, run configure to set it up")
-
 const (
 	// DefaultConfigPath the default saml2aws configuration path
 	DefaultConfigPath = "~/.saml2aws"
