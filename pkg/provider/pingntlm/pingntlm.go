@@ -39,7 +39,6 @@ type Client struct {
 
 // New create a new PingFed client
 func New(idpAccount *cfg.IDPAccount) (*Client, error) {
-
 	transport := &ntlmssp.Negotiator{
 		RoundTripper: &http.Transport{
 			Proxy:           http.ProxyFromEnvironment,
@@ -61,7 +60,7 @@ func New(idpAccount *cfg.IDPAccount) (*Client, error) {
 
 	// assign a response validator to ensure all responses are either success or a redirect
 	// this is to avoid have explicit checks for every single response
-	//client.CheckResponseStatus = provider.SuccessOrRedirectResponseValidator
+	// client.CheckResponseStatus = provider.SuccessOrRedirectResponseValidator
 
 	return &Client{
 		client:     client,
@@ -81,7 +80,7 @@ func (ac *Client) Authenticate(loginDetails *creds.LoginDetails) (string, error)
 	ac.client.Transport = ntlmssp.Negotiator{
 		RoundTripper: &http.Transport{
 			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: true,
+				InsecureSkipVerify: ac.idpAccount.SkipVerify,
 			},
 		},
 	}
@@ -221,10 +220,10 @@ func (ac *Client) handleSwipe(ctx context.Context, doc *goquery.Document) (conte
 
 		pingfedMFAStatusResponse := gjson.Get(resp, "status").String()
 
-		//ASYNC_AUTH_WAIT indicates we keep going
-		//OK indicates someone swiped
-		//DEVICE_CLAIM_TIMEOUT indicates nobody swiped
-		//otherwise loop forever?
+		// ASYNC_AUTH_WAIT indicates we keep going
+		// OK indicates someone swiped
+		// DEVICE_CLAIM_TIMEOUT indicates nobody swiped
+		// otherwise loop forever?
 
 		if pingfedMFAStatusResponse == "OK" || pingfedMFAStatusResponse == "DEVICE_CLAIM_TIMEOUT" || pingfedMFAStatusResponse == "TIMEOUT" {
 			break
