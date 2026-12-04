@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	jcSSOBaseURL              = "https://sso.jumpcloud.com/"
+	jcSSOBaseURLPattern       = `^https://sso\.jumpcloud\.com/`
 	xsrfURL                   = "https://console.jumpcloud.com/userconsole/xsrf"
 	authSubmitURL             = "https://console.jumpcloud.com/userconsole/auth"
 	webauthnSubmitURL         = "https://console.jumpcloud.com/userconsole/auth/webauthn"
@@ -96,7 +96,7 @@ func New(idpAccount *cfg.IDPAccount) (*Client, error) {
 func (jc *Client) Authenticate(loginDetails *creds.LoginDetails) (string, error) {
 	var samlAssertion string
 	var a AuthRequest
-	re := regexp.MustCompile(jcSSOBaseURL)
+	re := regexp.MustCompile(jcSSOBaseURLPattern)
 
 	// Start by getting the XSRF Token
 	res, err := jc.client.Get(xsrfURL)
