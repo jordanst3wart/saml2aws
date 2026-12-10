@@ -32,6 +32,8 @@ let
 in
 pkgs.mkShell {
   packages = with pkgs; [
+    # On macOS /usr/bin/git is an xcrun shim that breaks under the Nix (needed for looking up the commit)
+    git
     go
     gnumake
     goreleaser
