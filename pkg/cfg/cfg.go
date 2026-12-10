@@ -11,25 +11,23 @@ import (
 )
 
 const (
-	// DefaultConfigPath the default saml2aws configuration path
 	DefaultConfigPath = "~/.saml2aws"
 
-	// DefaultAmazonWebservicesURN URN used when authenticating to aws using SAML
 	// NOTE: This only needs to be changed to log into GovCloud
 	DefaultAmazonWebservicesURN = "urn:amazon:webservices"
 
-	// DefaultSessionDuration this is the default session duration which can be overridden in the AWS console
-	// see https://aws.amazon.com/blogs/security/enable-federated-api-access-to-your-aws-resources-for-up-to-12-hours-using-iam-roles/
 	DefaultSessionDuration = 3600
 
-	// DefaultProfile this is the default profile name used to save the credentials in the aws cli
-	DefaultProfile = "saml"
+	DefaultProfile = "default"
+
+	DefaultMFA = "Auto"
+
+	DefaultProvider = "Browser"
 
 	// Environment Variable used to define the Keyring Backend for Linux based distro
 	KeyringBackEnvironmentVariableName = "SAML2AWS_KEYRING_BACKEND"
 )
 
-// IDPAccount saml IDP account
 type IDPAccount struct {
 	Name                  string `ini:"name"`
 	AppID                 string `ini:"app_id"` // used by OneLogin and AzureAD
@@ -159,6 +157,8 @@ func NewIDPAccount() *IDPAccount {
 		AmazonWebservicesURN: DefaultAmazonWebservicesURN,
 		SessionDuration:      DefaultSessionDuration,
 		Profile:              DefaultProfile,
+		Provider: DefaultProvider,
+		MFA: DefaultMFA,
 	}
 }
 
