@@ -10,7 +10,7 @@ require (
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/aws/aws-sdk-go v1.55.6
 	github.com/beevik/etree v1.8.1
-	github.com/byteness/keyring v1.16.2
+	github.com/byteness/keyring v1.16.3
 	github.com/danieljoos/wincred v1.2.3
 	github.com/google/uuid v1.6.0
 	github.com/h2non/gock v1.2.0
