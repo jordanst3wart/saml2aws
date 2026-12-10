@@ -24,6 +24,10 @@ const (
 
 	DefaultProvider = "Browser"
 
+	DefaultMFA = "Auto"
+
+	DefaultProvider = "Browser"
+
 	// Environment Variable used to define the Keyring Backend for Linux based distro
 	KeyringBackEnvironmentVariableName = "SAML2AWS_KEYRING_BACKEND"
 )
