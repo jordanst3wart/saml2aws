@@ -52,17 +52,11 @@ The process goes something like this:
       - [Test Account Setup](#test-account-setup)
   - [Advanced Configuration (Multiple AWS account access but SAML authenticate against a single 'SSO' AWS account)](#advanced-configuration-multiple-aws-account-access-but-saml-authenticate-against-a-single-sso-aws-account)
   - [Advanced Configuration - additional parameters](#advanced-configuration---additional-parameters)
-  - [Building](#building)
-    - [macOS](#macos)
-    - [Linux](#linux-1)
   - [Environment vars](#environment-vars)
-- [Dependencies](#dependencies)
-- [Releasing](#releasing)
 - [Debugging Issues with IDPs](#debugging-issues-with-idps)
 - [Using saml2aws as credential process](#using-saml2aws-as-credential-process)
 - [Caching the saml2aws SAML assertion for immediate reuse](#caching-the-saml2aws-saml-assertion-for-immediate-reuse)
 - [Okta Sessions](#okta-sessions)
-- [License](#license)
 
 ## Requirements
 
@@ -733,54 +727,6 @@ provider                = KeyCloak
 kc_auth_error_message   = "Invalid username or password.|Account is disabled, contact your administrator."
 ```
 
-## Building
-
-### macOS
-
-To build this software on macOS, clone the repo to `$GOPATH/src/github.com/versent/saml2aws` and ensure you have `$GOPATH/bin` in your `$PATH`. You will also need [GoReleaser](https://github.com/goreleaser/goreleaser) installed.
-
-```
-make mod
-```
-
-Install the binary to `$GOPATH/bin`.
-
-```
-make install
-```
-
-Then to test the software just run.
-
-```
-make test
-```
-
-Before raising a PR please run the linter.
-
-```
-make lint-fix
-```
-
-### Linux
-
-To build this software on Debian/Ubuntu, you need to install a build dependency:
-
-```
-sudo apt install libudev-dev
-```
-
-You also need [GoReleaser](https://github.com/goreleaser/goreleaser) installed, and the binary (or a symlink) in `bin/goreleaser`.
-
-```
-ln -s $(command -v goreleaser) bin/goreleaser
-```
-
-Then you can build:
-
-```
-make build
-```
-
 ## Environment vars
 
 The exec sub command will export the following environment variables.
@@ -795,25 +741,6 @@ The exec sub command will export the following environment variables.
 * AWS_CREDENTIAL_EXPIRATION
 
 Note: That profile environment variables enable you to use `exec` with a script or command which requires an explicit profile.
-
-# Dependencies
-
-This tool would not be possible without some great opensource libraries.
-
-* [goquery](https://github.com/PuerkitoBio/goquery) html querying
-* [etree](https://github.com/beevik/etree) xpath selector
-* [kingpin](https://github.com/alecthomas/kingpin) command line flags
-* [aws-sdk-go](https://github.com/aws/aws-sdk-go) AWS Go SDK
-* [go-ini](https://github.com/go-ini/ini) INI file parser
-* [go-ntlmssp](https://github.com/Azure/go-ntlmssp) NTLM/Negotiate authentication
-
-# Releasing
-
-1. Create a git tag locally with `git tag -as vX.X.X`
-2. Run build with `make build`
-3. Test the newly created binary nested in the `dist/` of the project root directory
-4. If testing pass, push the tag `git push origin vX.X.X`
-5. Make an announcement in "Discussions"
 
 # Debugging Issues with IDPs
 
@@ -876,9 +803,4 @@ Use the `--force` flag during `login` command to prompt for AWS role selection.
 If Okta sessions are disabled via any of the methods mentioned above, the login process will default to the standard authentication process (without using sessions).
 
 Please note that your Okta session duration and MFA policies are governed by your Okta host organization.
-
-
-# License
-
-This code is Copyright (c) 2024 [Versent](https://versent.com.au) and released under the MIT license. All rights not explicitly granted in the MIT license are reserved. See the included LICENSE.md file for more details.
 
