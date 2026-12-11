@@ -1,15 +1,16 @@
 package commands
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strconv"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/awserr"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/sts"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials/stscreds"
+	"github.com/aws/aws-sdk-go-v2/service/sts"
+	"github.com/aws/smithy-go"
 	"github.com/pkg/errors"
 	"github.com/versent/saml2aws/v2/pkg/awsconfig"
 	"github.com/versent/saml2aws/v2/pkg/flags"
@@ -18,7 +19,6 @@ import (
 
 // Exec execute the supplied command after seeding the environment
 func Exec(execFlags *flags.LoginExecFlags, cmdline []string) error {
-
 	if len(cmdline) < 1 {
 		return fmt.Errorf("Command to execute required")
 	}
@@ -75,35 +75,29 @@ func Exec(execFlags *flags.LoginExecFlags, cmdline []string) error {
 	return shell.ExecShellCmd(cmdline, shell.BuildEnvVars(awsCreds, account, execFlags))
 }
 
+const defaultSTSRegion = "us-east-1"
+
 // assumeRoleWithProfile uses an AWS profile (via ~/.aws/config) and performs (multiple levels of) role assumption
 // This is extremely useful in the case of a central "authentication account" which then requires secondary, and
 // often tertiary, role assumptions to acquire credentials for the target role.
 func assumeRoleWithProfile(targetProfile string, sessionDuration int) (*awsconfig.AWSCredentials, error) {
-	// AWS session config with verbose errors on chained credential errors
-	config := *aws.NewConfig().WithCredentialsChainVerboseErrors(true)
+	ctx := context.Background()
 	duration, _ := time.ParseDuration(strconv.Itoa(sessionDuration) + "s")
 
-	// a session forcing usage of the aws config file, sets the target profile which will be found in the config
-	sess := session.Must(session.NewSessionWithOptions(session.Options{
-		Config:             config,
-		Profile:            targetProfile,
-		SharedConfigState:  session.SharedConfigEnable,
-		AssumeRoleDuration: duration,
-	}))
-
-	// use an STS client to perform the multiple role assumptions
-	stsClient := sts.New(sess)
-	input := &sts.GetCallerIdentityInput{}
-	_, err := stsClient.GetCallerIdentity(input)
+	// load the aws config file, using the target profile which will be found in the config
+	awsCfg, err := config.LoadDefaultConfig(ctx,
+		config.WithSharedConfigProfile(targetProfile),
+		config.WithDefaultRegion(defaultSTSRegion),
+		config.WithAssumeRoleCredentialOptions(func(o *stscreds.AssumeRoleOptions) {
+			o.Duration = duration
+		}),
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	creds, err := sess.Config.Credentials.Get()
-	if err != nil {
-		return nil, err
-	}
-	expiredAt, err := sess.Config.Credentials.ExpiresAt()
+	// retrieving the credentials performs the (multiple levels of) role assumption
+	creds, err := awsCfg.Credentials.Retrieve(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -112,28 +106,37 @@ func assumeRoleWithProfile(targetProfile string, sessionDuration int) (*awsconfi
 		AWSAccessKey:    creds.AccessKeyID,
 		AWSSecretKey:    creds.SecretAccessKey,
 		AWSSessionToken: creds.SessionToken,
-		Expires:         expiredAt,
+		Expires:         creds.Expires,
 	}, nil
 }
 
 func checkToken(profile string) (bool, error) {
-	sess, err := session.NewSessionWithOptions(session.Options{
-		Profile: profile,
-	})
+	ctx := context.Background()
+
+	awsCfg, err := config.LoadDefaultConfig(ctx,
+		config.WithSharedConfigProfile(profile),
+		config.WithDefaultRegion(defaultSTSRegion),
+	)
 	if err != nil {
+		var notExistErr config.SharedConfigProfileNotExistError
+		if errors.As(err, &notExistErr) {
+			return false, nil
+		}
 		return false, err
 	}
 
-	svc := sts.New(sess)
+	// equivalent of the v1 SDK's NoCredentialProviders error
+	if _, err := awsCfg.Credentials.Retrieve(ctx); err != nil {
+		return false, nil
+	}
 
-	params := &sts.GetCallerIdentityInput{}
+	svc := sts.NewFromConfig(awsCfg)
 
-	_, err = svc.GetCallerIdentity(params)
+	_, err = svc.GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
 	if err != nil {
-		if awsErr, ok := err.(awserr.Error); ok {
-			if awsErr.Code() == "ExpiredToken" || awsErr.Code() == "NoCredentialProviders" {
-				return false, nil
-			}
+		var apiErr smithy.APIError
+		if errors.As(err, &apiErr) && apiErr.ErrorCode() == "ExpiredToken" {
+			return false, nil
 		}
 
 		return false, err
