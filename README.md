@@ -37,7 +37,6 @@ The process goes something like this:
   - [Autocomplete](#autocomplete)
     - [Bash](#bash)
     - [Zsh](#zsh)
-  - [Dependency Setup](#dependency-setup)
   - [Usage](#usage)
     - [`saml2aws script`](#saml2aws-script)
     - [`saml2aws exec`](#saml2aws-exec)
@@ -52,7 +51,6 @@ The process goes something like this:
       - [Test Account Setup](#test-account-setup)
   - [Advanced Configuration (Multiple AWS account access but SAML authenticate against a single 'SSO' AWS account)](#advanced-configuration-multiple-aws-account-access-but-saml-authenticate-against-a-single-sso-aws-account)
   - [Advanced Configuration - additional parameters](#advanced-configuration---additional-parameters)
-  - [Environment vars](#environment-vars)
 - [Debugging Issues with IDPs](#debugging-issues-with-idps)
 - [Using saml2aws as credential process](#using-saml2aws-as-credential-process)
 - [Caching the saml2aws SAML assertion for immediate reuse](#caching-the-saml2aws-saml-assertion-for-immediate-reuse)
@@ -181,14 +179,6 @@ eval "$(saml2aws --completion-script-bash)"
 Add the following line to your `.zshrc` (or equivalent):
 ```bash
 eval "$(saml2aws --completion-script-zsh)"
-```
-
-## Dependency Setup
-
-Install the AWS CLI [see](https://docs.aws.amazon.com/cli/latest/userguide/installing.html), in our case we are using [homebrew](http://brew.sh/) on macOS.
-
-```
-brew install awscli
 ```
 
 ## Usage
@@ -726,21 +716,6 @@ provider                = KeyCloak
 ...
 kc_auth_error_message   = "Invalid username or password.|Account is disabled, contact your administrator."
 ```
-
-## Environment vars
-
-The exec sub command will export the following environment variables.
-
-* AWS_ACCESS_KEY_ID
-* AWS_SECRET_ACCESS_KEY
-* AWS_SESSION_TOKEN
-* AWS_SECURITY_TOKEN
-* EC2_SECURITY_TOKEN
-* AWS_PROFILE
-* AWS_DEFAULT_PROFILE
-* AWS_CREDENTIAL_EXPIRATION
-
-Note: That profile environment variables enable you to use `exec` with a script or command which requires an explicit profile.
 
 # Debugging Issues with IDPs
 
