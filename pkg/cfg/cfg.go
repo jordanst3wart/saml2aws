@@ -157,8 +157,8 @@ func NewIDPAccount() *IDPAccount {
 		AmazonWebservicesURN: DefaultAmazonWebservicesURN,
 		SessionDuration:      DefaultSessionDuration,
 		Profile:              DefaultProfile,
-		Provider: DefaultProvider,
-		MFA: DefaultMFA,
+		Provider:             DefaultProvider,
+		MFA:                  DefaultMFA,
 	}
 }
 

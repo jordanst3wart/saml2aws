@@ -10,7 +10,6 @@ import (
 const throwAwayConfig = "example/saml2aws.test.ini"
 
 func TestNewConfigManagerNew(t *testing.T) {
-
 	cfgm, err := NewConfigManager("example/saml2aws.ini")
 	require.Nil(t, err)
 	require.NotNil(t, cfgm)
@@ -38,7 +37,6 @@ func TestNewConfigManagerDefaultEmpty(t *testing.T) {
 }
 
 func TestNewConfigManagerLoad(t *testing.T) {
-
 	cfgm, err := NewConfigManager("example/saml2aws.ini")
 	require.Nil(t, err)
 
@@ -63,11 +61,12 @@ func TestNewConfigManagerLoad(t *testing.T) {
 		AmazonWebservicesURN: DefaultAmazonWebservicesURN,
 		SessionDuration:      3600,
 		Profile:              "saml",
+		MFA:                  "Auto",
+		Provider:             "Browser",
 	}, idpAccount)
 }
 
 func TestNewConfigManagerSave(t *testing.T) {
-
 	cfgm, err := NewConfigManager(throwAwayConfig)
 	require.Nil(t, err)
 
@@ -92,5 +91,4 @@ func TestNewConfigManagerSave(t *testing.T) {
 	}, idpAccount)
 
 	os.Remove(throwAwayConfig)
-
 }
