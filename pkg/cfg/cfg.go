@@ -18,7 +18,11 @@ const (
 
 	DefaultSessionDuration = 3600
 
-	DefaultProfile = "saml"
+	DefaultProfile = "default"
+
+	DefaultMFA = "Auto"
+
+	DefaultProvider = "Browser"
 
 	DefaultMFA = "Auto"
 
