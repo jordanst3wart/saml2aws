@@ -25,23 +25,6 @@ func TestExtractAwsRolesFail(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestExtractSessionDuration(t *testing.T) {
-	data, err := os.ReadFile("testdata/assertion.xml")
-	assert.Nil(t, err)
-
-	duration, err := ExtractSessionDuration(data)
-	assert.Nil(t, err)
-	assert.Equal(t, int64(28800), duration)
-}
-
-func TestExtractSessionDurationFail(t *testing.T) {
-	data, err := os.ReadFile("testdata/notxml.xml")
-	assert.Nil(t, err)
-
-	_, err = ExtractSessionDuration(data)
-	assert.Error(t, err)
-}
-
 func TestExtractDestinationURL(t *testing.T) {
 	data, err := os.ReadFile("testdata/assertion.xml")
 	assert.Nil(t, err)

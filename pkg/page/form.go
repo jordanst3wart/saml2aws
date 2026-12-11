@@ -8,7 +8,6 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/pkg/errors"
-	"github.com/versent/saml2aws/v2/pkg/provider"
 )
 
 type Form struct {
@@ -26,16 +25,6 @@ func (form *Form) BuildRequest() (*http.Request, error) {
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 
 	return req, nil
-}
-
-func (form *Form) Submit(client *provider.HTTPClient) (*http.Response, error) {
-	if req, err := form.BuildRequest(); err != nil {
-		return nil, errors.Wrap(err, "error building request")
-	} else if res, err := client.Do(req); err != nil {
-		return nil, errors.Wrap(err, "error submitting form")
-	} else {
-		return res, nil
-	}
 }
 
 // If the document has multiple forms, the first form with an `action` attribute will be parsed.
