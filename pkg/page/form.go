@@ -80,11 +80,3 @@ func NewFormFromDocument(doc *goquery.Document, formFilter string) (*Form, error
 
 	return &form, nil
 }
-
-func NewFormFromResponse(res *http.Response, formFilter string) (*Form, error) {
-	doc, err := goquery.NewDocumentFromReader(res.Body)
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to build document from response")
-	}
-	return NewFormFromDocument(doc, formFilter)
-}
