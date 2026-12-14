@@ -18,7 +18,7 @@ const (
 
 	DefaultSessionDuration = 3600
 
-	DefaultProfile = "saml"
+	DefaultProfile = "default"
 
 	DefaultMFA = "Auto"
 
