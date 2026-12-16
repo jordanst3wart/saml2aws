@@ -103,7 +103,6 @@ func (ia IDPAccount) String() string {
 }`, appID, policyID, oktaCfg, ia.URL, ia.Username, ia.Provider, ia.MFA, ia.SkipVerify, ia.AmazonWebservicesURN, ia.SessionDuration, ia.Profile, ia.RoleARN, ia.Region)
 }
 
-// Validate validate the required / expected fields are set
 func (ia *IDPAccount) Validate() error {
 	switch ia.Provider {
 	case "OneLogin":
@@ -153,7 +152,6 @@ func (ia *IDPAccount) Validate() error {
 	return nil
 }
 
-// NewIDPAccount Create an idp account and fill in any default fields with sane values
 func NewIDPAccount() *IDPAccount {
 	return &IDPAccount{
 		AmazonWebservicesURN: DefaultAmazonWebservicesURN,
@@ -164,14 +162,11 @@ func NewIDPAccount() *IDPAccount {
 	}
 }
 
-// ConfigManager manage the various IDP account settings
 type ConfigManager struct {
 	configPath string
 }
 
-// NewConfigManager build a new config manager and optionally override the config path
 func NewConfigManager(configFile string) (*ConfigManager, error) {
-
 	if configFile == "" {
 		configFile = DefaultConfigPath
 	}
@@ -184,22 +179,19 @@ func NewConfigManager(configFile string) (*ConfigManager, error) {
 	return &ConfigManager{configPath}, nil
 }
 
-// SaveIDPAccount save idp account
 func (cm *ConfigManager) SaveIDPAccount(idpAccountName string, account *IDPAccount) error {
-
 	if err := account.Validate(); err != nil {
 		return errors.Wrap(err, "Account validation failed")
 	}
 
-	cfg, err := loadConfigFile(cm.configPath)
+	cfg, err := ini.LoadSources(ini.LoadOptions{Loose: true, SpaceBeforeInlineComment: true}, cm.configPath)
 	if err != nil {
 		return errors.Wrap(err, "Unable to load configuration file")
 	}
 
-	// values the account would get anyway, from built-in defaults and the shared settings
-	inherited := NewIDPAccount()
+	defaults := NewIDPAccount()
 	if idpAccountName != ini.DefaultSection {
-		if err := cfg.Section(ini.DefaultSection).MapTo(inherited); err != nil {
+		if err := cfg.Section(ini.DefaultSection).MapTo(defaults); err != nil {
 			return errors.Wrap(err, "Unable to read shared settings")
 		}
 	}
@@ -212,7 +204,7 @@ func (cm *ConfigManager) SaveIDPAccount(idpAccountName string, account *IDPAccou
 	// only write the settings which differ from what is inherited, to keep the file small
 	sec.DeleteKey("name")
 	accountVal := reflect.ValueOf(*account)
-	inheritedVal := reflect.ValueOf(*inherited)
+	inheritedVal := reflect.ValueOf(*defaults)
 	for i := 0; i < accountVal.NumField(); i++ {
 		key := iniKey(accountVal.Type().Field(i))
 		if key == "" {
@@ -235,35 +227,24 @@ func (cm *ConfigManager) SaveIDPAccount(idpAccountName string, account *IDPAccou
 	return nil
 }
 
-// LoadIDPAccount load the idp account and default to an empty one if it doesn't exist
 func (cm *ConfigManager) LoadIDPAccount(idpAccountName string) (*IDPAccount, error) {
-
-	cfg, err := loadConfigFile(cm.configPath)
+	cfg, err := ini.LoadSources(ini.LoadOptions{Loose: true, SpaceBeforeInlineComment: true}, cm.configPath)
 	if err != nil {
 		return nil, errors.Wrap(err, "Unable to load configuration file")
 	}
 
-	// attempt to map a specific idp account by name
-	// this will return an empty account if one is not found by the given name
 	account, err := readAccount(idpAccountName, cfg)
 	if err != nil {
 		return nil, errors.Wrap(err, "Unable to read idp account")
 	}
 
-	// adding Name at Load time for the IdpAccount to have awareness of "self"
-	account.Name = idpAccountName
-
+	if err := account.Validate(); err != nil {
+		account, errors.Wrap(err, "Account validation failed")
+	}
 	return account, nil
 }
 
-func loadConfigFile(configPath string) (*ini.File, error) {
-	return ini.LoadSources(ini.LoadOptions{Loose: true, SpaceBeforeInlineComment: true}, configPath)
-}
-
-// readAccount builds an account from the built-in defaults, then the shared settings at the
-// top of the file (before any [section]), then the account's own section.
 func readAccount(idpAccountName string, cfg *ini.File) (*IDPAccount, error) {
-
 	account := NewIDPAccount()
 
 	if err := cfg.Section(ini.DefaultSection).MapTo(account); err != nil {
@@ -288,14 +269,14 @@ func readAccount(idpAccountName string, cfg *ini.File) (*IDPAccount, error) {
 		}
 	}
 
+	account.Name = idpAccountName
 	return account, nil
 }
 
 // iniKey returns the config file key of an IDPAccount field, or "" if it is not stored in the file
 func iniKey(field reflect.StructField) string {
-	key := strings.Split(field.Tag.Get("ini"), ",")[0]
-	if key == "-" {
-		return ""
+	if key, _, _ := strings.Cut(field.Tag.Get("ini"), ","); key != "-" {
+		return key
 	}
-	return key
+	return ""
 }
