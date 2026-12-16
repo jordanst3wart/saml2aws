@@ -3,6 +3,8 @@ package cfg
 import (
 	"fmt"
 	"net/url"
+	"reflect"
+	"strings"
 
 	"github.com/mitchellh/go-homedir"
 	"github.com/pkg/errors"
@@ -29,7 +31,7 @@ const (
 )
 
 type IDPAccount struct {
-	Name                  string `ini:"name"`
+	Name                  string `ini:"-"`      // taken from the section name
 	AppID                 string `ini:"app_id"` // used by OneLogin and AzureAD
 	URL                   string `ini:"url"`
 	Username              string `ini:"username"`
@@ -189,19 +191,41 @@ func (cm *ConfigManager) SaveIDPAccount(idpAccountName string, account *IDPAccou
 		return errors.Wrap(err, "Account validation failed")
 	}
 
-	cfg, err := ini.LoadSources(ini.LoadOptions{Loose: true}, cm.configPath)
+	cfg, err := loadConfigFile(cm.configPath)
 	if err != nil {
 		return errors.Wrap(err, "Unable to load configuration file")
 	}
 
-	newSec, err := cfg.NewSection(idpAccountName)
+	// values the account would get anyway, from built-in defaults and the shared settings
+	inherited := NewIDPAccount()
+	if idpAccountName != ini.DefaultSection {
+		if err := cfg.Section(ini.DefaultSection).MapTo(inherited); err != nil {
+			return errors.Wrap(err, "Unable to read shared settings")
+		}
+	}
+
+	sec, err := cfg.NewSection(idpAccountName)
 	if err != nil {
 		return errors.Wrap(err, "Unable to build a new section in configuration file")
 	}
 
-	err = newSec.ReflectFrom(account)
-	if err != nil {
-		return errors.Wrap(err, "Unable to save account to configuration file")
+	// only write the settings which differ from what is inherited, to keep the file small
+	sec.DeleteKey("name")
+	accountVal := reflect.ValueOf(*account)
+	inheritedVal := reflect.ValueOf(*inherited)
+	for i := 0; i < accountVal.NumField(); i++ {
+		key := iniKey(accountVal.Type().Field(i))
+		if key == "" {
+			continue
+		}
+		value := fmt.Sprint(accountVal.Field(i).Interface())
+		if value == fmt.Sprint(inheritedVal.Field(i).Interface()) {
+			sec.DeleteKey(key)
+			continue
+		}
+		if _, err := sec.NewKey(key, value); err != nil {
+			return errors.Wrap(err, "Unable to save account to configuration file")
+		}
 	}
 
 	err = cfg.SaveTo(cm.configPath)
@@ -214,7 +238,7 @@ func (cm *ConfigManager) SaveIDPAccount(idpAccountName string, account *IDPAccou
 // LoadIDPAccount load the idp account and default to an empty one if it doesn't exist
 func (cm *ConfigManager) LoadIDPAccount(idpAccountName string) (*IDPAccount, error) {
 
-	cfg, err := ini.LoadSources(ini.LoadOptions{Loose: true, SpaceBeforeInlineComment: true}, cm.configPath)
+	cfg, err := loadConfigFile(cm.configPath)
 	if err != nil {
 		return nil, errors.Wrap(err, "Unable to load configuration file")
 	}
@@ -232,9 +256,19 @@ func (cm *ConfigManager) LoadIDPAccount(idpAccountName string) (*IDPAccount, err
 	return account, nil
 }
 
+func loadConfigFile(configPath string) (*ini.File, error) {
+	return ini.LoadSources(ini.LoadOptions{Loose: true, SpaceBeforeInlineComment: true}, configPath)
+}
+
+// readAccount builds an account from the built-in defaults, then the shared settings at the
+// top of the file (before any [section]), then the account's own section.
 func readAccount(idpAccountName string, cfg *ini.File) (*IDPAccount, error) {
 
 	account := NewIDPAccount()
+
+	if err := cfg.Section(ini.DefaultSection).MapTo(account); err != nil {
+		return nil, errors.Wrap(err, "Unable to map shared settings")
+	}
 
 	sec := cfg.Section(idpAccountName)
 
@@ -243,5 +277,25 @@ func readAccount(idpAccountName string, cfg *ini.File) (*IDPAccount, error) {
 		return nil, errors.Wrap(err, "Unable to map account")
 	}
 
+	// MapTo skips empty values, so `key =` would not clear a value from the shared settings;
+	// reset those keys to the built-in default instead
+	accountVal := reflect.ValueOf(account).Elem()
+	defaultVal := reflect.ValueOf(NewIDPAccount()).Elem()
+	for i := 0; i < accountVal.NumField(); i++ {
+		key := iniKey(accountVal.Type().Field(i))
+		if key != "" && sec.HasKey(key) && sec.Key(key).String() == "" {
+			accountVal.Field(i).Set(defaultVal.Field(i))
+		}
+	}
+
 	return account, nil
+}
+
+// iniKey returns the config file key of an IDPAccount field, or "" if it is not stored in the file
+func iniKey(field reflect.StructField) string {
+	key := strings.Split(field.Tag.Get("ini"), ",")[0]
+	if key == "-" {
+		return ""
+	}
+	return key
 }

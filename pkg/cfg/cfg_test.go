@@ -92,3 +92,60 @@ func TestNewConfigManagerSave(t *testing.T) {
 
 	os.Remove(throwAwayConfig)
 }
+
+func TestSharedSettingsAreInherited(t *testing.T) {
+	cfgm, err := NewConfigManager("example/saml2aws.shared.ini")
+	require.Nil(t, err)
+
+	idpAccount, err := cfgm.LoadIDPAccount("prod")
+	require.Nil(t, err)
+	require.Equal(t, "me@example.com", idpAccount.Username)
+	require.Equal(t, "Okta", idpAccount.Provider)
+	require.Equal(t, "https://example.okta.com/home/amazon_aws/prod", idpAccount.URL)
+	require.Equal(t, "arn:aws:iam::123456789012:role/admin", idpAccount.RoleARN)
+
+	idpAccount, err = cfgm.LoadIDPAccount("dev")
+	require.Nil(t, err)
+	require.Equal(t, "Browser", idpAccount.Provider)
+	require.Equal(t, "me@example.com", idpAccount.Username)
+}
+
+func TestSaveOnlyWritesNonInheritedValues(t *testing.T) {
+	require.Nil(t, os.WriteFile(throwAwayConfig, []byte("username = me@example.com\nprovider = Okta\n"), 0600))
+	defer os.Remove(throwAwayConfig)
+
+	cfgm, err := NewConfigManager(throwAwayConfig)
+	require.Nil(t, err)
+
+	account, err := cfgm.LoadIDPAccount("prod")
+	require.Nil(t, err)
+	account.URL = "https://example.okta.com/home/amazon_aws/prod"
+	require.Nil(t, cfgm.SaveIDPAccount("prod", account))
+
+	content, err := os.ReadFile(throwAwayConfig)
+	require.Nil(t, err)
+	require.Equal(t, "username = me@example.com\nprovider = Okta\n\n[prod]\nurl = https://example.okta.com/home/amazon_aws/prod\n", string(content))
+
+	loaded, err := cfgm.LoadIDPAccount("prod")
+	require.Nil(t, err)
+	require.Equal(t, account, loaded)
+}
+
+func TestAccountCanClearSharedValue(t *testing.T) {
+	require.Nil(t, os.WriteFile(throwAwayConfig, []byte("provider = Okta\nrole_arn = arn:aws:iam::123456789012:role/admin\n\n[prod]\nurl = https://example.com\n"), 0600))
+	defer os.Remove(throwAwayConfig)
+
+	cfgm, err := NewConfigManager(throwAwayConfig)
+	require.Nil(t, err)
+
+	account, err := cfgm.LoadIDPAccount("prod")
+	require.Nil(t, err)
+	require.Equal(t, "arn:aws:iam::123456789012:role/admin", account.RoleARN)
+
+	account.RoleARN = ""
+	require.Nil(t, cfgm.SaveIDPAccount("prod", account))
+
+	loaded, err := cfgm.LoadIDPAccount("prod")
+	require.Nil(t, err)
+	require.Equal(t, "", loaded.RoleARN)
+}
