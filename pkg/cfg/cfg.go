@@ -239,7 +239,7 @@ func (cm *ConfigManager) LoadIDPAccount(idpAccountName string) (*IDPAccount, err
 	}
 
 	if err := account.Validate(); err != nil {
-		account, errors.Wrap(err, "Account validation failed")
+		return account, errors.Wrap(err, "Account validation failed")
 	}
 	return account, nil
 }
