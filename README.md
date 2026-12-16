@@ -509,17 +509,11 @@ This will result in the following configuration in `~/.saml2aws`.
 
 ```
 [customer-dev]
-url                     = https://id.customer.cloud
-username                = mark@wolfe.id.au
-provider                = Ping
-mfa                     = Auto
-skip_verify             = false
-timeout                 = 0
-aws_urn                 = urn:amazon:webservices
-aws_session_duration    = 28800
-aws_profile             = customer-dev
-role_arn                = arn:aws:iam::121234567890:role/customer-admin-role
-region                  = us-east-1
+url         = https://id.customer.cloud
+username    = mark@wolfe.id.au
+provider    = Ping
+aws_profile = customer-dev
+role_arn    = arn:aws:iam::121234567890:role/customer-admin-role
 ```
 
 To use this you will need to export `AWS_DEFAULT_PROFILE=customer-dev` environment variable to target `dev`.
@@ -536,18 +530,30 @@ This results in the following configuration in `~/.saml2aws`.
 
 ```
 [customer-test]
-url                     = https://id.customer.cloud
-username                = mark@wolfe.id.au
-provider                = Ping
-mfa                     = Auto
-skip_verify             = false
-timeout                 = 0
-aws_urn                 = urn:amazon:webservices
-aws_session_duration    = 28800
-aws_profile             = customer-test
-role_arn                = arn:aws:iam::121234567891:role/customer-admin-role
-region                  = us-east-1
+url         = https://id.customer.cloud
+username    = mark@wolfe.id.au
+provider    = Ping
+aws_profile = customer-test
+role_arn    = arn:aws:iam::121234567891:role/customer-admin-role
 ```
+
+Settings that are the same for every account can be moved to the top of the file, before any `[section]`. Every account inherits them, and can still override them. The two accounts above can be written as:
+
+```
+url      = https://id.customer.cloud
+username = mark@wolfe.id.au
+provider = Ping
+
+[customer-dev]
+aws_profile = customer-dev
+role_arn    = arn:aws:iam::121234567890:role/customer-admin-role
+
+[customer-test]
+aws_profile = customer-test
+role_arn    = arn:aws:iam::121234567891:role/customer-admin-role
+```
+
+`saml2aws configure` only writes the settings that differ from the built-in defaults and the shared settings at the top of the file.
 
 To use this you will need to export `AWS_DEFAULT_PROFILE=customer-test` environment variable to target `test`.
 
@@ -678,19 +684,14 @@ Use following parameters in `~/.saml2aws` file:
 Example: typical configuration with such parameters would look like follows:
 ```
 [default]
-url                     = https://id.customer.cloud
-username                = user@versent.com.au
-provider                = Ping
-mfa                     = Auto
-skip_verify             = false
-timeout                 = 0
-aws_urn                 = urn:amazon:webservices
-aws_session_duration    = 28800
-aws_profile             = customer-dev
-role_arn                = arn:aws:iam::121234567890:role/customer-admin-role
-http_attempts_count     = 3
-http_retry_delay        = 1
-region                  = us-east-1
+url                 = https://id.customer.cloud
+username            = user@versent.com.au
+provider            = Ping
+aws_profile         = customer-dev
+role_arn            = arn:aws:iam::121234567890:role/customer-admin-role
+http_attempts_count = 3
+http_retry_delay    = 1
+region              = us-east-1
 ```
 
 For KeyCloak, 2 more parameters are available to end a failed authentication process.
