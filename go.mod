@@ -18,7 +18,7 @@ require (
 	github.com/danieljoos/wincred v1.2.3
 	github.com/google/uuid v1.6.0
 	github.com/h2non/gock v1.2.0
-	github.com/keybase/go-keychain v0.0.0-20211119201326-e02f34051621
+	github.com/keybase/go-keychain v0.0.1
 	github.com/marshallbrekka/go-u2fhost v0.0.0-20210111072507-3ccdec8c8105
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/mxschmitt/playwright-go v0.6401.0
@@ -46,7 +46,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/signin v1.14.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.7 // indirect
-	github.com/bearsh/hid v1.3.0 // indirect
+	github.com/bearsh/hid v1.6.0 // indirect
 	github.com/byteness/go-keychain v0.2.0 // indirect
 	github.com/byteness/go-libsecret v0.0.0-20261025202909-3bd6b3d4cee4 // indirect
 	github.com/byteness/percent v0.2.2 // indirect
